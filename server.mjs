@@ -84,6 +84,7 @@ function isInsidePath(candidate, root) {
 }
 
 async function listSafeSearchFiles(root, includeHidden, glob) {
+  const canonicalRoot = await fs.realpath(root);
   const listArgs = ["--files", "--null", ...(includeHidden ? ["--hidden"] : []), ...(glob ? ["--glob", glob] : []), root];
   const listed = await runProcess(RG_COMMAND, listArgs, { cwd: root, timeoutSeconds: 120 });
   if (![0, 1].includes(listed.exitCode) || listed.timedOut || listed.truncated) {
@@ -92,12 +93,12 @@ async function listSafeSearchFiles(root, includeHidden, glob) {
 
   const files = [];
   for (const item of listed.stdout.split("\0").filter(Boolean)) {
-    const candidate = path.resolve(item);
+    const candidate = path.isAbsolute(item) ? path.resolve(item) : path.resolve(root, item);
     try {
       const stat = await fs.lstat(candidate);
       if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) continue;
       const canonical = await fs.realpath(candidate);
-      if (isInsidePath(canonical, root)) files.push(canonical);
+      if (isInsidePath(canonical, canonicalRoot)) files.push(canonical);
     } catch (error) {
       if (!["ENOENT", "EACCES", "EPERM"].includes(error?.code)) throw error;
     }
