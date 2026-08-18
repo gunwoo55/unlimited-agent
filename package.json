@@ -1,0 +1,32 @@
+{
+  "name": "unlimited-agent",
+  "version": "0.1.0",
+  "description": "Private ChatGPT-to-Windows control through OpenAI Secure MCP Tunnel",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "npm run scan:secrets && npm run test:policy && npm run test:tools",
+    "scan:secrets": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/secret-scan.ps1",
+    "test:policy": "node tests/policy.test.mjs",
+    "test:tools": "node tests/verify.mjs",
+    "test:install": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/install-smoke.ps1",
+    "test:exe": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/exe-smoke.ps1",
+    "build:installer": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File installer/build-installer.ps1"
+  },
+  "keywords": [
+    "chatgpt",
+    "mcp",
+    "windows",
+    "automation",
+    "secure-mcp-tunnel"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "zod": "3.25.76"
+  }
+}

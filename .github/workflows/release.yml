@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af6772624 # v4
+      - uses: actions/setup-node@9933ea5288caeca8642d1e84afbd3f7d6820020e # v4
+        with:
+          node-version: '22.23.2'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build and test installer
+        shell: powershell
+        run: |
+          ./installer/build-installer.ps1 -KeepWork
+          ./tests/install-smoke.ps1 -SkipBuild
+          ./tests/exe-smoke.ps1
+      - uses: actions/upload-artifact@a165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-assets
+          path: |
+            dist/Unlimited-Agent-Setup-*.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Publish release assets
+        uses: softprops/action-gh-release@cbb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/Unlimited-Agent-Setup-*.exe
+            dist/SHA256SUMS.txt

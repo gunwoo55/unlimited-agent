@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "tunnelId": "tunnel_your_own_tunnel_id",
+  "permissionMode": "balanced",
+  "approvalMode": "dangerous",
+  "approveSensitiveReads": true,
+  "allowedRoots": [
+    "%USERPROFILE%"
+  ],
+  "toolOverrides": {}
+}
