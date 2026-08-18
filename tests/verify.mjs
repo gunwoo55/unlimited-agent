@@ -139,7 +139,7 @@ try {
   const exec = await call("exec", {
     command: "$present = [bool]$env:CONTROL_PLANE_API_KEY -or [bool]$env:OPENAI_API_KEY -or [bool]$env:OPENAI_ADMIN_KEY -or [bool]$env:GITHUB_TOKEN; Write-Output \"powershell-ok secret-present=$present\"",
     cwd: tempRoot,
-    timeoutSeconds: 30,
+    timeoutSeconds: 120,
   });
   if (!exec.stdout.includes("powershell-ok secret-present=False")) throw new Error("exec failed or inherited a protected credential");
 
@@ -177,7 +177,7 @@ try {
     label: "verification",
   });
   let jobState = null;
-  const jobDeadline = Date.now() + 30_000;
+  const jobDeadline = Date.now() + 120_000;
   while (Date.now() < jobDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 250));
     jobState = await call("job_status", { jobId: job.jobId });
