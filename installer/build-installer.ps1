@@ -125,7 +125,7 @@ foreach ($file in @('windows-ui.ps1', 'approve.ps1', 'settings.ps1', 'start-tunn
 Copy-Item -LiteralPath (Join-Path $projectRoot 'tests\verify.mjs') -Destination (Join-Path $payloadRoot 'tests\verify.mjs')
 
 $secretPattern = 'sk-[A-Za-z0-9_-]{20,}|tunnel_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|CONTROL_PLANE_API_KEY\s*=\s*["''][^"'']+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|tmfwjr12|C:\\Users\\PC'
-$secretFindings = & rg.exe -n --hidden --glob '!**/node_modules/**' --glob '!**/runtime/**' $secretPattern $payloadRoot 2>$null
+$secretFindings = & $RipgrepExe -n --hidden --glob '!**/node_modules/**' --glob '!**/runtime/**' $secretPattern $payloadRoot 2>$null
 if ($LASTEXITCODE -eq 0 -and $secretFindings) { throw "Potential credential found in payload:`n$secretFindings" }
 if ($LASTEXITCODE -notin @(0, 1)) { throw "Payload secret scan failed with exit code $LASTEXITCODE" }
 
@@ -134,7 +134,7 @@ Compress-Archive -Path (Join-Path $payloadRoot '*') -DestinationPath $payloadZip
 foreach ($file in @('install.ps1', 'bootstrap.ps1', 'install.cmd')) {
   Copy-Item -LiteralPath (Join-Path $sourceRoot $file) -Destination (Join-Path $bundleRoot $file)
 }
-$bundleSecretFindings = & rg.exe -n --hidden $secretPattern $bundleRoot 2>$null
+$bundleSecretFindings = & $RipgrepExe -n --hidden $secretPattern $bundleRoot 2>$null
 if ($LASTEXITCODE -eq 0 -and $bundleSecretFindings) { throw "Potential credential found in installer bundle:`n$bundleSecretFindings" }
 if ($LASTEXITCODE -notin @(0, 1)) { throw "Installer bundle secret scan failed with exit code $LASTEXITCODE" }
 
