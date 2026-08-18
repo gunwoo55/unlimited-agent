@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import { spawnSync } from "node:child_process";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -51,6 +52,10 @@ const createdDir = path.join(tempRoot, "created");
 const policyPath = path.join(tempRoot, "config.json");
 const dataDir = path.join(tempRoot, "data");
 const serverPath = path.resolve("server.mjs");
+const bundledRg = path.join(path.dirname(serverPath), "runtime", process.platform === "win32" ? "rg.exe" : "rg");
+const rgCommand = await fs.access(bundledRg).then(() => bundledRg).catch(() => process.platform === "win32" ? "rg.exe" : "rg");
+const rgProbe = spawnSync(rgCommand, ["--version"], { windowsHide: true, stdio: "ignore" });
+const searchAvailable = !rgProbe.error && rgProbe.status === 0;
 await fs.writeFile(policyPath, JSON.stringify({
   version: 1,
   permissionMode: "full",
@@ -112,17 +117,19 @@ try {
   const directory = await call("list_directory", { path: tempRoot });
   if (!directory.entries.some((entry) => entry.name === "sample.txt")) throw new Error("list_directory missed sample.txt");
 
-  const search = await call("search_files", { root: tempRoot, query: "beta", mode: "content" });
-  if (!search.matches.some((match) => match.includes("sample.txt"))) throw new Error("search_files missed beta");
+  if (searchAvailable) {
+    const search = await call("search_files", { root: tempRoot, query: "beta", mode: "content" });
+    if (!search.matches.some((match) => match.includes("sample.txt"))) throw new Error("search_files missed beta");
 
-  const outsideSearchRoot = await fs.mkdtemp(path.join(os.tmpdir(), "local-mcp-search-outside-"));
-  const outsideSearchFile = path.join(outsideSearchRoot, "hardlink-source.txt");
-  const insideSearchAlias = path.join(tempRoot, "hardlink-alias.txt");
-  await fs.writeFile(outsideSearchFile, "must-not-leak-through-search", "utf8");
-  await fs.link(outsideSearchFile, insideSearchAlias);
-  const hardlinkSearch = await call("search_files", { root: tempRoot, query: "must-not-leak-through-search", mode: "content" });
-  if (hardlinkSearch.matches.length !== 0) throw new Error("search_files read a hard-linked descendant");
-  await fs.rm(outsideSearchRoot, { recursive: true, force: true });
+    const outsideSearchRoot = await fs.mkdtemp(path.join(os.tmpdir(), "local-mcp-search-outside-"));
+    const outsideSearchFile = path.join(outsideSearchRoot, "hardlink-source.txt");
+    const insideSearchAlias = path.join(tempRoot, "hardlink-alias.txt");
+    await fs.writeFile(outsideSearchFile, "must-not-leak-through-search", "utf8");
+    await fs.link(outsideSearchFile, insideSearchAlias);
+    const hardlinkSearch = await call("search_files", { root: tempRoot, query: "must-not-leak-through-search", mode: "content" });
+    if (hardlinkSearch.matches.length !== 0) throw new Error("search_files read a hard-linked descendant");
+    await fs.rm(outsideSearchRoot, { recursive: true, force: true });
+  }
 
   await call("file_operation", { action: "copy", source: samplePath, destination: copyPath });
   await call("file_operation", { action: "move", source: copyPath, destination: movedPath });
@@ -177,7 +184,7 @@ try {
   }
   if (!jobState || !jobState.stdoutTail.includes("background-ok")) throw new Error("background job did not complete correctly");
 
-  process.stdout.write(JSON.stringify({ ok: true, toolCount: names.length, tools: names, windowsDetected: windows.count }));
+  process.stdout.write(JSON.stringify({ ok: true, toolCount: names.length, tools: names, windowsDetected: windows.count, searchVerified: searchAvailable }));
 } finally {
   await client.close().catch(() => {});
   await new Promise((resolve) => localHttp.close(resolve));
