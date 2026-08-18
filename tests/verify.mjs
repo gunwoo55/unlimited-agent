@@ -177,12 +177,15 @@ try {
     label: "verification",
   });
   let jobState = null;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  const jobDeadline = Date.now() + 30_000;
+  while (Date.now() < jobDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
     jobState = await call("job_status", { jobId: job.jobId });
     if (!jobState.running && jobState.stdoutTail.includes("background-ok")) break;
   }
-  if (!jobState || !jobState.stdoutTail.includes("background-ok")) throw new Error("background job did not complete correctly");
+  if (!jobState || !jobState.stdoutTail.includes("background-ok")) {
+    throw new Error(`background job did not complete correctly: ${JSON.stringify(jobState)}`);
+  }
 
   process.stdout.write(JSON.stringify({ ok: true, toolCount: names.length, tools: names, windowsDetected: windows.count, searchVerified: searchAvailable }));
 } finally {
